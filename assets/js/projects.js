@@ -1,5 +1,11 @@
 /* The six projects. Change a text, a picture or a colour here.
-   To add a live link, give a project   link: 'https://...'   */
+   Extra fields a project can have:
+     link:   'https://...'                      a live version of the site
+     code:   'coffee-shop'                      its repository on your GitHub (or a full address)
+     shots:  ['coffee-1.png', 'coffee-2.png']   screenshots from a computer
+     phone:  ['coffee-phone.png']               screenshots from a phone
+   Put the screenshots in assets/images/screens. A long full-page screenshot is fine,
+   it scrolls inside its frame. A project without screenshots shows its cover picture. */
 window.PROJECTS = [
   { name: ['Restaurant', 'website'], tab: 'Restaurant', color: '#b3311b', img: 'res.webp',
     text: 'A simple and clean landing page for a shawarma restaurant. Created with HTML and CSS.' },

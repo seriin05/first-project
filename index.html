@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sirin Majed Alhjouj</title>
+<title>Sirin </title>
 <meta name="claude:search" content="A personal portfolio website built as a 3D gold charm bracelet. Each project is a charm on the chain: shawarma, coffee cup, dress, dumbbell, bouquet and lipstick. Scroll to turn the bracelet, drag to spin it, tap a charm to open a project, pull strands of letter beads to read the skills, and write a message in the contact form.">
 <meta name="description" content="Sirin Majed Alhjouj, Computer Science student at the Hashemite University. Front-end projects.">
 <meta name="theme-color" content="#3d0a1f">
@@ -45,8 +45,7 @@
 <section id="about">
   <div class="front">
     <h2>About me</h2>
-    <p>I am a third-year Computer Science student who is deeply enthusiastic about software development. With a solid background in front-end technologies like HTML, CSS and JavaScript, alongside a Very Good academic standing, I thrive on tackling complex coding challenges.</p>
-    <p>For me, programming is an ongoing exciting journey, and I am highly motivated to keep learning and mastering new technologies.</p>
+    <p>I’m a Computer Science student at the Hashemite University with an interest in software development and front-end design. I enjoy building websites, working on practical projects, and learning new technologies. I’m always looking to improve my skills, gain experience, and turn ideas into real projects.</p>
   </div>
 </section>
 
@@ -84,10 +83,11 @@
       <dt>Phone</dt><dd><a href="tel:+962781009468">+962 781009468</a></dd>
     </dl>
     <ul class="social">
+      <li id="github" hidden><a href="https://github.com/">GitHub</a></li>
       <li><a href="https://www.instagram.com/sereenmajed_">Instagram</a></li>
       <li><a href="https://www.linkedin.com/in/sereen-alhjouj-32614b361">LinkedIn</a></li>
       <li><a href="https://www.facebook.com/share/1AyDx8DN3T/">Facebook</a></li>
-      <li><a href="https://vsco.co/sereenmajed">VSCO</a></li>
+      
     </ul>
   </div>
   <form id="form" novalidate>
@@ -97,11 +97,15 @@
     <input id="email-field" name="email" type="email" autocomplete="email" inputmode="email" required>
     <label for="message-field">Your message</label>
     <textarea id="message-field" name="message" rows="5" required></textarea>
+    <div class="trap" aria-hidden="true"><input name="_honey" type="text" tabindex="-1" autocomplete="off"></div>
     <div class="row">
-      <button class="btn" type="submit">Open in my email app</button>
-      <button class="btn line" type="button" id="copy">Copy message</button>
+      <button class="btn" type="submit" id="send">Send message</button>
     </div>
     <p id="status" role="status"></p>
+    <div class="row" id="other" hidden>
+      <button class="btn line" type="button" id="mail">Open in my email app</button>
+      <button class="btn line" type="button" id="copy">Copy message</button>
+    </div>
   </form>
 </section>
 
@@ -114,10 +118,17 @@
 
 <dialog id="viewer" aria-labelledby="v-title">
   <button id="v-close" class="round" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-  <figure><img id="v-img" alt=""></figure>
+  <figure>
+    <img id="v-img" alt="">
+    <div id="v-screens" hidden>
+      <div id="v-track" role="group" aria-label="Screens of the project"></div>
+      <div id="v-picks" role="group" aria-label="Choose a screen"></div>
+    </div>
+  </figure>
   <div class="v-text">
     <h2 id="v-title"></h2>
     <p id="v-desc"></p>
+    <div class="row" id="v-links" hidden></div>
     <div class="row">
       <button id="v-prev" class="round" type="button" aria-label="Previous project"><svg viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></svg></button>
       <button id="v-next" class="round" type="button" aria-label="Next project"><svg viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></svg></button>
@@ -125,6 +136,7 @@
   </div>
 </dialog>
 
+<script src="assets/js/config.js"></script>
 <script src="assets/js/projects.js"></script>
 <script src="assets/js/portrait.js"></script>
 <script src="assets/js/three.min.js"></script>

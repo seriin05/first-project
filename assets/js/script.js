@@ -2,11 +2,12 @@
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const P = window.PROJECTS, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t;
+  const SITE = window.SITE, git = SITE.github && 'https://github.com/' + SITE.github;
   const smooth = (t) => t * t * (3 - 2 * t), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 
   /* ---------- project cards ---------- */
   $('#titles').innerHTML = P.map((p, i) => `<h3 id="t${i}">${p.name.map((l) => `<span>${l.replace('&', '&amp;')}</span>`).join(' ')}</h3>`).join('');
-  $('#cards').innerHTML = P.map((p, i) => `<article aria-labelledby="t${i}"><div class="say"><p>${p.text}</p>${p.link ? `<a class="btn" href="${p.link}">Visit the site</a>` : `<button class="btn open" type="button" data-i="${i}">View project</button>`}</div><button class="thumb open" type="button" data-i="${i}" aria-label="View the ${p.name.join(' ').replace('&', 'and')} design"><img src="assets/images/${p.img}" alt="" width="560" height="560"></button></article>`).join('');
+  $('#cards').innerHTML = P.map((p, i) => `<article aria-labelledby="t${i}"><div class="say"><p>${p.text}</p>${p.link ? `<a class="btn" href="${p.link}">Visit the site</a>` : `<button class="btn open" type="button" data-i="${i}">View project</button>`}</div><button class="thumb open${p.shots ? ' shot' : ''}" type="button" data-i="${i}" aria-label="View the ${p.name.join(' ').replace('&', 'and')} design"><img src="assets/images/${p.shots ? 'screens/' + p.shots[0] : p.img}" alt="" width="560" height="${p.shots ? 350 : 560}"></button></article>`).join('');
   $('#tabs').innerHTML = P.map((p, i) => `<button type="button" data-i="${i}" aria-label="${p.name.join(' ').replace('&', 'and')}">${p.tab}</button>`).join('');
   $('.steps').innerHTML = P.map(() => '<i></i>').join('');
   const titles = $$('#titles h3'), cards = $$('#cards article'), tabs = $$('#tabs button'), steps = $$('.steps i');
@@ -49,11 +50,34 @@
   addEventListener('keydown', (e) => e.key === 'Escape' && menu(false));
 
   /* ---------- viewer ---------- */
-  const viewer = $('#viewer'); let vi = 0;
+  const viewer = $('#viewer'), track = $('#v-track'), picks = $('#v-picks'); let vi = 0;
+  /* the project's own screens: swipe the track or pick one below it */
+  const screens = (p) => {
+    const all = [...(p.shots || []).map((src) => ({ src })), ...(p.phone || []).map((src) => ({ src, phone: true }))], name = p.name.join(' ');
+    $('#v-img').hidden = !!all.length; $('#v-screens').hidden = !all.length; picks.hidden = all.length < 2;
+    track.replaceChildren(...all.map((s, i) => {
+      const slot = document.createElement('div'), frame = document.createElement('div'), img = new Image();
+      slot.className = 'slot'; frame.className = s.phone ? 'screen phone' : 'screen'; frame.tabIndex = 0;
+      img.alt = `${name}, screen ${i + 1} of ${all.length}`; img.src = 'assets/images/screens/' + s.src; frame.append(img); slot.append(frame); return slot;
+    }));
+    picks.replaceChildren(...all.map((s, i) => {
+      const b = document.createElement('button'), img = new Image(); b.type = 'button'; b.setAttribute('aria-label', `Screen ${i + 1}`); if (s.phone) b.className = 'phone';
+      img.alt = ''; img.src = 'assets/images/screens/' + s.src; b.append(img); return b;
+    }));
+    track.scrollLeft = 0; mark();
+  };
+  const mark = () => { const on = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); [...picks.children].forEach((b, i) => (i === on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'))); };
+  track.addEventListener('scroll', mark, { passive: true });
+  picks.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) track.scrollTo({ left: [...picks.children].indexOf(b) * track.clientWidth, behavior: still ? 'auto' : 'smooth' }); });
+  const showLinks = (p) => {
+    const code = p.code && (/^https?:/.test(p.code) ? p.code : git && `${git}/${p.code}`), all = [[p.link, 'Visit the site'], [code, 'Code on GitHub']].filter(([href]) => href);
+    $('#v-links').hidden = !all.length;
+    $('#v-links').replaceChildren(...all.map(([href, text], i) => Object.assign(document.createElement('a'), { href, textContent: text, className: i ? 'btn line' : 'btn', target: '_blank', rel: 'noopener' })));
+  };
   const fill = (i) => {
     vi = (i + P.length) % P.length; const p = P[vi];
     viewer.style.setProperty('--c', p.color); $('#v-img').src = 'assets/images/' + p.img; $('#v-img').alt = p.name.join(' ') + ' design';
-    $('#v-title').textContent = p.name.join(' '); $('#v-desc').textContent = p.text; chime(vi + 1);
+    $('#v-title').textContent = p.name.join(' '); $('#v-desc').textContent = p.text; screens(p); showLinks(p); chime(vi + 1);
   };
   document.addEventListener('click', (e) => {
     const b = e.target.closest('.open'); if (!b) return;
@@ -67,21 +91,42 @@
   viewer.addEventListener('close', () => { goTo(vi); });
 
   /* ---------- contact form ---------- */
-  const form = $('#form'), status = $('#status');
+  if (git) { $('#github').hidden = false; $('#github a').href = git; }
+  const form = $('#form'), status = $('#status'), send = $('#send'), other = $('#other');
   const read = () => {
     const f = Object.fromEntries(new FormData(form)); let bad = null;
-    for (const el of form.elements) if (el.name) { const ok = el.checkValidity() && el.value.trim(); el.classList.toggle('bad', !ok); if (!ok && !bad) bad = el; }
+    for (const el of form.elements) if (el.name && el.name !== '_honey') { const ok = el.checkValidity() && el.value.trim(); el.classList.toggle('bad', !ok); if (!ok && !bad) bad = el; }
     if (bad) { bad.focus(); status.textContent = bad.type === 'email' && bad.value ? 'Check the email address, for example name@gmail.com.' : 'Fill in your name, email and message first.'; return null; }
-    return { subject: `Message from ${f.name.trim()}`, body: `${f.message.trim()}\n\n${f.name.trim()}\n${f.email.trim()}` };
+    return { name: f.name.trim(), email: f.email.trim(), message: f.message.trim(), _honey: f._honey, subject: `Message from ${f.name.trim()}`, body: `${f.message.trim()}\n\n${f.name.trim()}\n${f.email.trim()}` };
   };
-  form.addEventListener('submit', (e) => {
-    e.preventDefault(); const m = read(); if (!m) return;
-    const a = document.createElement('a'); a.href = `mailto:asereen53@gmail.com?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`; a.click();
-    status.textContent = 'Press send in your email app. If it did not open, copy the message and send it to asereen53@gmail.com.';
+  /* The message goes straight to the inbox through formsubmit.co. If that fails,
+     nothing is lost: the text stays in the form and the two older ways appear. */
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (send.disabled) return; const m = read(); if (!m) return;
+    send.disabled = true; send.textContent = 'Sending'; status.textContent = ''; other.hidden = true;
+    let answer = null;
+    try {
+      const r = await fetch('https://formsubmit.co/ajax/' + SITE.sendTo, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, signal: AbortSignal.timeout?.(20000),
+        body: JSON.stringify({ name: m.name, email: m.email, message: m.message, _subject: m.subject, _replyto: m.email, _template: 'table', _honey: m._honey }),
+      });
+      answer = await r.json();
+    } catch (err) { console.warn(err); }
+    send.disabled = false; send.textContent = 'Send message';
+    if (String(answer?.success) === 'true') { form.reset(); status.textContent = `Sent. Thank you, ${m.name}. I will reply to ${m.email}.`; chime(4); return; }
+    other.hidden = false;
+    status.textContent = /activat/i.test(answer?.message) ? 'This form is not active yet. Its owner has to press the activation link that FormSubmit just emailed. Until then, send it one of these ways.'
+      : location.protocol === 'file:' ? 'Sending works once the site is online, not from a file on your computer. For now, use one of these.'
+      : 'The message could not be sent from here. It is still in the form, so you can send it one of these ways.';
+  });
+  $('#mail').addEventListener('click', () => {
+    const m = read(); if (!m) return;
+    const a = document.createElement('a'); a.href = `mailto:${SITE.email}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`; a.click();
+    status.textContent = `Press send in your email app. If it did not open, copy the message and send it to ${SITE.email}.`;
   });
   $('#copy').addEventListener('click', async () => {
     const m = read(); if (!m) return;
-    try { await navigator.clipboard.writeText(m.body); status.textContent = 'Copied. Paste it in an email to asereen53@gmail.com.'; }
+    try { await navigator.clipboard.writeText(m.body); status.textContent = `Copied. Paste it in an email to ${SITE.email}.`; }
     catch { status.textContent = 'Copying is blocked here. Select the message text and copy it.'; }
   });
 
